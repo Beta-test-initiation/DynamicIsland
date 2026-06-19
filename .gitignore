@@ -22,5 +22,11 @@ assets/
 xcuserdata/
 DerivedData/
 
+# ── Agent / editor tooling (not part of the app) ──
+# Third-party skills and local agent config — keep out of a shared/public repo.
+.agents/
+skills-lock.json
+.claude/
+
 # ── Misc ──
 *.log

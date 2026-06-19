@@ -13,6 +13,7 @@ struct IslandView: View {
         case .idle:                 return state.topInset
         case .nudge, .sealed:       return 240
         case .writing:              return 372
+        case .todos:                return 330
         }
     }
     private var corner: CGFloat { expanded ? 22 : 6 }
@@ -20,12 +21,24 @@ struct IslandView: View {
     var body: some View {
         ZStack(alignment: .top) {
             Color.clear
-            card
+            cardForPhase
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .animation(.spring(response: 0.42, dampingFraction: 0.82), value: state.phase)
     }
 
-    private var card: some View {
+    @ViewBuilder private var cardForPhase: some View {
+        if state.phase == .todos {
+            TodoView(state: state)
+                .frame(width: 470, height: 330, alignment: .top)
+                .shadow(color: .black.opacity(0.28), radius: 18, x: 0, y: 12)
+                .transition(.scale(scale: 0.97, anchor: .top).combined(with: .opacity))
+        } else {
+            ideaCard
+        }
+    }
+
+    private var ideaCard: some View {
         ZStack(alignment: .topLeading) {
             if expanded {
                 RadialGradient(gradient: Gradient(colors: [pal.g1, pal.g2]),
@@ -101,7 +114,7 @@ struct IslandView: View {
         case .idle:    idleContent
         case .nudge:   nudgeContent
         case .writing: writingContent
-        case .sealed:  Color.clear
+        case .sealed, .todos: Color.clear
         }
     }
 

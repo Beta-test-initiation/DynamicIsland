@@ -1,28 +1,29 @@
 import AppKit
 
 // Fires the summons at 23:00 daily. Survives sleep/wake and missed windows,
-// and never triggers twice in one day.
+// and never triggers twice in one day. Uses block-based timers/observers
+// (no @objc selectors) so callbacks are safe on a plain Swift class.
 final class Scheduler {
     private let state: AppState
     private var timer: Timer?
+    private var wakeObserver: NSObjectProtocol?
     private let hour = 23
     private let minute = 0
     private let defaults = UserDefaults.standard
 
     init(state: AppState) {
         self.state = state
-        NSWorkspace.shared.notificationCenter.addObserver(
-            self, selector: #selector(wake), name: NSWorkspace.didWakeNotification, object: nil)
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.checkMissed()
+            self?.scheduleNext()
+        }
     }
 
     func start() {
         scheduleNext()
         checkMissed()
-    }
-
-    @objc private func wake() {
-        checkMissed()
-        scheduleNext()
     }
 
     private func nextFireDate(after date: Date) -> Date {
@@ -37,15 +38,12 @@ final class Scheduler {
     private func scheduleNext() {
         timer?.invalidate()
         let fire = nextFireDate(after: Date())
-        let t = Timer(fireAt: fire, interval: 0, target: self,
-                      selector: #selector(fired), userInfo: nil, repeats: false)
+        let t = Timer(fire: fire, interval: 0, repeats: false) { [weak self] _ in
+            self?.triggerIfNeeded()
+            self?.scheduleNext()
+        }
         RunLoop.main.add(t, forMode: .common)
         timer = t
-    }
-
-    @objc private func fired() {
-        triggerIfNeeded()
-        scheduleNext()
     }
 
     /// If we're already past today's 23:00 (e.g. the Mac was asleep), still prompt.

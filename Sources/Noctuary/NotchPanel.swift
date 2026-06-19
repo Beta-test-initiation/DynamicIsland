@@ -88,7 +88,7 @@ final class NotchController {
                 self.setSize(open: false)
                 self.panel.ignoresMouseEvents = true
             }
-        case .writing:
+        case .writing, .todos:
             setSize(open: true)
             panel.ignoresMouseEvents = false
             panel.makeKeyAndOrderFront(nil)               // allow typing without activating the app
